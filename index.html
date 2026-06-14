@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الذكاء الاصطناعي في الرعاية الصحية — استخراج المعلومات السريرية متعدد اللغات</title>
+<meta name="description" content="كيف تستخرج نماذج Transformer متعددة اللغات المعلومات السريرية من التقارير الطبية العربية–الإنجليزية مع الحفاظ على سلامة البيانات الحساسة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E3A33; --ink-deep:#082621; --teal:#0E7C66; --teal-bright:#13A487;
+    --paper:#F7FBFA; --paper-warm:#ECF5F2; --mist:#DCEDE8;
+    --coral:#D4593B; --amber:#C98A2B;
+    --muted:#5E7B74; --line:rgba(14,124,102,.16); --ink-soft:#2A4A43;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{font-family:'Tajawal',sans-serif;background:var(--paper);color:var(--ink-deep);
+    font-size:17px;line-height:1.85;direction:rtl;overflow-x:hidden;}
+  .num,.yr{font-family:'Playfair Display',serif;}
+  .en{font-family:'Playfair Display',serif;font-style:italic;direction:ltr;unicode-bidi:isolate;}
+  body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:radial-gradient(circle at 18% 24%,rgba(19,164,135,.06) 0%,transparent 52%),
+      radial-gradient(circle at 82% 72%,rgba(14,58,51,.05) 0%,transparent 52%);}
+  .container{max-width:1180px;margin:0 auto;padding:0 32px;position:relative;z-index:1;}
+  section{position:relative;z-index:1;}
+
+  /* HERO */
+  .hero{min-height:94vh;display:flex;flex-direction:column;justify-content:space-between;
+    padding:42px 32px 60px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,var(--paper) 0%,var(--paper-warm) 100%);}
+  .hero-top{display:flex;justify-content:space-between;align-items:flex-start;
+    font-size:12.5px;color:var(--muted);letter-spacing:.12em;max-width:1180px;margin:0 auto;width:100%;}
+  .hero-top .badge{background:var(--teal);color:#fff;padding:6px 15px;border-radius:3px;
+    font-weight:600;letter-spacing:.14em;}
+  .hero-top .course{font-family:'Playfair Display',serif;font-style:italic;font-size:15px;color:var(--ink);}
+  .hero-center{max-width:960px;margin:0 auto;text-align:center;padding:40px 0;}
+  .hero-eyebrow{font-family:'Playfair Display',serif;font-style:italic;color:var(--teal);
+    font-size:21px;margin-bottom:22px;}
+  .hero h1{font-weight:900;font-size:clamp(36px,6.2vw,74px);line-height:1.08;color:var(--ink);
+    margin-bottom:24px;letter-spacing:-.01em;}
+  .hero h1 .accent{color:var(--coral);}
+  .hero-sub{font-size:clamp(16px,2vw,20px);color:var(--ink-soft);max-width:760px;margin:0 auto;font-weight:400;}
+  .hero-foot{max-width:1180px;margin:0 auto;width:100%;display:flex;gap:48px;flex-wrap:wrap;
+    justify-content:center;border-top:1px solid var(--line);padding-top:28px;}
+  .hero-stat{text-align:center;}
+  .hero-stat .n{font-family:'Playfair Display',serif;font-weight:900;font-size:40px;color:var(--teal);line-height:1;}
+  .hero-stat .l{font-size:13px;color:var(--muted);margin-top:8px;letter-spacing:.04em;}
+
+  /* generic section header */
+  .kicker{font-family:'Playfair Display',serif;font-style:italic;color:var(--teal);
+    font-size:17px;margin-bottom:12px;}
+  .section-title{font-weight:800;font-size:clamp(27px,4vw,42px);line-height:1.2;color:var(--ink);
+    margin-bottom:14px;letter-spacing:-.01em;}
+  .lead{font-size:18px;color:var(--ink-soft);max-width:780px;margin-bottom:8px;}
+  .pad{padding:88px 32px;}
+
+  /* INTRO */
+  .intro-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:56px;align-items:start;margin-top:36px;}
+  .intro-grid p{margin-bottom:18px;color:var(--ink-soft);}
+  .intro-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:30px;
+    box-shadow:0 18px 50px -34px rgba(14,58,51,.4);}
+  .intro-card h3{font-size:16px;color:var(--teal);margin-bottom:18px;letter-spacing:.02em;}
+  .codeline{font-family:'Playfair Display',serif;background:var(--paper-warm);border-radius:9px;
+    padding:16px 18px;margin-bottom:14px;font-size:15px;line-height:1.6;border-right:3px solid var(--teal);direction:rtl;}
+  .codeline b{color:var(--coral);font-style:normal;}
+  .tag{display:inline-block;background:var(--mist);color:var(--ink);border-radius:999px;
+    padding:4px 13px;font-size:13px;font-weight:600;margin:3px;}
+
+  /* MODELS */
+  .models{background:var(--ink-deep);color:var(--paper);}
+  .models .kicker{color:var(--teal-bright);}
+  .models .section-title{color:#fff;}
+  .models .lead{color:#BFE0D8;}
+  .model-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:46px;}
+  .model-card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+    border-radius:16px;padding:30px;transition:.3s;}
+  .model-card:hover{background:rgba(19,164,135,.12);transform:translateY(-5px);border-color:var(--teal-bright);}
+  .model-card .mi{font-family:'Playfair Display',serif;font-size:14px;color:var(--teal-bright);letter-spacing:.1em;margin-bottom:14px;}
+  .model-card h3{font-family:'Playfair Display',serif;font-size:23px;color:#fff;margin-bottom:14px;direction:ltr;text-align:right;}
+  .model-card p{color:#C8E2DB;font-size:15.5px;}
+  .model-card .chips{margin-top:16px;}
+  .model-card .chip{display:inline-block;border:1px solid rgba(255,255,255,.22);border-radius:999px;
+    padding:3px 11px;font-size:12px;margin:3px 0 3px 6px;color:#DDF0EB;font-family:'Playfair Display',serif;direction:ltr;}
+
+  /* COMPANIES */
+  .co-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;margin-top:46px;}
+  .co{background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px;
+    box-shadow:0 18px 50px -38px rgba(14,58,51,.5);position:relative;overflow:hidden;}
+  .co::before{content:'';position:absolute;top:0;right:0;width:5px;height:100%;background:var(--teal);}
+  .co .co-name{font-weight:800;font-size:21px;color:var(--ink);margin-bottom:4px;}
+  .co .co-loc{font-size:13px;color:var(--muted);margin-bottom:14px;font-family:'Playfair Display',serif;font-style:italic;direction:ltr;text-align:right;}
+  .co p{font-size:15px;color:var(--ink-soft);margin-bottom:10px;}
+  .co .metric{font-family:'Playfair Display',serif;font-weight:700;color:var(--teal);}
+  .co.local::before{background:var(--coral);}
+  .co.local .metric{color:var(--coral);}
+
+  /* TIMELINE */
+  .tl{background:var(--paper-warm);}
+  .timeline{margin-top:50px;position:relative;}
+  .timeline::before{content:'';position:absolute;right:120px;top:8px;bottom:8px;width:2px;background:var(--line);}
+  .tl-row{display:flex;gap:34px;align-items:flex-start;margin-bottom:34px;position:relative;}
+  .tl-year{font-family:'Playfair Display',serif;font-weight:900;font-size:30px;color:var(--teal);
+    width:106px;text-align:left;flex-shrink:0;direction:ltr;}
+  .tl-dot{position:absolute;right:114px;top:12px;width:14px;height:14px;border-radius:50%;
+    background:var(--teal);border:3px solid var(--paper-warm);}
+  .tl-body{background:#fff;border:1px solid var(--line);border-radius:13px;padding:20px 24px;flex:1;
+    box-shadow:0 14px 40px -34px rgba(14,58,51,.5);}
+  .tl-body h4{font-size:18px;color:var(--ink);margin-bottom:6px;}
+  .tl-body h4 .en{font-size:15px;color:var(--teal);}
+  .tl-body p{font-size:15px;color:var(--ink-soft);}
+
+  /* CHALLENGES */
+  .challenges{background:var(--ink-deep);color:var(--paper);}
+  .challenges .kicker{color:var(--coral);}
+  .challenges .section-title{color:#fff;}
+  .challenges .lead{color:#BFE0D8;}
+  .ch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:46px;}
+  .ch{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:28px;}
+  .ch .ic{font-family:'Playfair Display',serif;font-weight:900;font-size:30px;color:var(--coral);margin-bottom:8px;}
+  .ch h3{font-size:18px;color:#fff;margin-bottom:10px;}
+  .ch p{font-size:15px;color:#C8E2DB;}
+  .alarm{margin-top:50px;background:linear-gradient(120deg,rgba(212,89,59,.18),rgba(212,89,59,.04));
+    border:1px solid rgba(212,89,59,.4);border-radius:18px;padding:38px;text-align:center;}
+  .alarm .big{font-family:'Playfair Display',serif;font-weight:900;font-size:clamp(54px,10vw,96px);
+    color:var(--coral);line-height:1;direction:ltr;}
+  .alarm p{color:#E7D6CF;max-width:620px;margin:14px auto 0;font-size:16px;}
+
+  /* FUTURE */
+  .fut-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:46px;}
+  .fut{background:#fff;border:1px solid var(--line);border-radius:16px;padding:30px;}
+  .fut .n{font-family:'Playfair Display',serif;font-weight:900;font-size:34px;color:var(--mist);line-height:1;
+    -webkit-text-stroke:1px var(--teal);color:transparent;margin-bottom:14px;direction:ltr;}
+  .fut h3{font-size:18px;color:var(--ink);margin-bottom:10px;}
+  .fut p{font-size:15px;color:var(--ink-soft);}
+
+  /* FOOTER */
+  footer{background:var(--ink-deep);color:#BFE0D8;padding:56px 32px 40px;text-align:center;}
+  footer .ft-title{font-weight:800;color:#fff;font-size:22px;margin-bottom:10px;}
+  footer .ft-meta{font-size:14px;color:#8FB6AD;line-height:2;}
+  footer .ft-note{margin-top:24px;font-size:12.5px;color:#6E948B;max-width:680px;margin-inline:auto;line-height:1.9;}
+  footer a{color:var(--teal-bright);text-decoration:none;}
+
+  @media(max-width:860px){
+    .intro-grid,.model-grid,.co-grid,.ch-grid,.fut-grid{grid-template-columns:1fr;}
+    .timeline::before,.tl-dot{display:none;}
+    .tl-row{flex-direction:column;gap:6px;}
+    .tl-year{text-align:right;}
+    .hero-foot{gap:28px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="hero-top">
+    <div><span class="badge">مشروع بحثي</span></div>
+    <div class="course">Advanced Deep Learning</div>
+  </div>
+  <div class="hero-center">
+    <div class="hero-eyebrow">حين يكتب الطبيب بالعربية ويفكّر بالـ<span class="en">English</span></div>
+    <h1>الذكاء الاصطناعي في<br><span class="accent">الرعاية الصحية</span></h1>
+    <p class="hero-sub">كيف تستخرج نماذج <span class="en">Transformer</span> متعددة اللغات المعلوماتِ السريرية من التقارير الطبية العربية–الإنجليزية، مع الحفاظ على سلامة بيانات المرضى الحساسة؟</p>
+  </div>
+  <div class="hero-foot">
+    <div class="hero-stat"><div class="n">٧٥M+</div><div class="l">سجل مريض في النظام الصحي السعودي</div></div>
+    <div class="hero-stat"><div class="n">١٦M</div><div class="l">استشارة افتراضية في مستشفى صحة (٢٠٢٥)</div></div>
+    <div class="hero-stat"><div class="n">94.4٪</div><div class="l">نجاح هجمات حقن الموجهات الطبية</div></div>
+  </div>
+</header>
+
+<!-- INTRO -->
+<section class="pad">
+  <div class="container">
+    <div class="kicker">المشكلة</div>
+    <h2 class="section-title">بيانات حبيسة في نصوص<br>مكتوبة بلغتين</h2>
+    <p class="lead">الجزء الأكبر من البيانات السريرية يبقى نصوصاً حرة غير مهيكلة. وفي بيئتنا الخليجية، تُكتب هذه النصوص بمزيج عربي–إنجليزي (<span class="en">Code-Switching</span>): سرد بالعربية وأسماء أمراض وأدوية بالإنجليزية.</p>
+    <div class="intro-grid">
+      <div>
+        <p>كل قرار سريري — تشخيص، وصف دواء، إحالة — يُبنى على بيانات المريض في السجل الصحي الإلكتروني (<span class="en">EHR</span>). لكن استخراج هذه المعلومة آلياً يصطدم بحاجزٍ لغوي: النموذج يجب أن يفهم العربية والإنجليزية وانتقالاتهما داخل الجملة الواحدة.</p>
+        <p>هنا تتفوق نماذج <span class="en">Transformer</span> متعددة اللغات: تتعلم من الإنجليزية الغنية بالموارد ثم تنقل المعرفة إلى العربية محدودة الموارد (<span class="en">Cross-lingual Transfer</span>) — وهو ما يجعلها مرشحاً مثالياً لاستخراج الأمراض والأدوية من تقاريرنا الهجينة.</p>
+        <div style="margin-top:10px;">
+          <span class="tag">استخراج الكيانات NER</span>
+          <span class="tag">إخفاء الهوية PHI</span>
+          <span class="tag">الترميز الطبي</span>
+          <span class="tag">التلخيص السريري</span>
+        </div>
+      </div>
+      <div class="intro-card">
+        <h3>مثال على نص سريري هجين</h3>
+        <div class="codeline">المريض يشكو من <b>Hypertension</b> ويتناول <b>Metformin 500mg</b> مرتين يومياً</div>
+        <div class="codeline">نتيجة الـ<b>CBC</b> طبيعية، مع ارتفاع طفيف في <b>HbA1c</b></div>
+        <p style="font-size:14px;color:var(--muted);margin-top:8px;">على النموذج أن يستخرج: المرض، الدواء، الجرعة، التكرار، والفحوص — رغم تبدّل اللغة في كل سطر.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODELS -->
+<section class="pad models">
+  <div class="container">
+    <div class="kicker">الأساس التقني</div>
+    <h2 class="section-title">ثلاث عائلات من النماذج<br>تحرّك المجال</h2>
+    <p class="lead">من البنية الأساسية، إلى المُرمِّزات متعددة اللغات، إلى النماذج العربية والطبية المتخصصة.</p>
+    <div class="model-grid">
+      <div class="model-card">
+        <div class="mi">01 — الأساس</div>
+        <h3>Transformer &amp; Attention</h3>
+        <p>قدّمها <span class="en">Vaswani et al. (2017)</span>. آلية الانتباه الذاتي تزن العلاقة بين كل الكلمات بغضّ النظر عن تباعدها — مثالية لربط دواء بعَرَض جانبي عبر تقرير طويل، وقابلة للتدريب على عدة لغات معاً.</p>
+        <div class="chips"><span class="chip">Self-Attention</span><span class="chip">NeurIPS 2017</span></div>
+      </div>
+      <div class="model-card">
+        <div class="mi">02 — متعدد اللغات</div>
+        <h3>mBERT &amp; XLM-RoBERTa</h3>
+        <p>مُرمِّزات مُدرَّبة على عشرات اللغات تتيح النقل عبر اللغات: تُضبط على بيانات إنجليزية وفيرة ثم تُطبَّق على العربية. أظهر <span class="en">XLM-RoBERTa</span> أداءً متقدماً على النصوص العربية المختلطة.</p>
+        <div class="chips"><span class="chip">104 Languages</span><span class="chip">Cross-lingual</span></div>
+      </div>
+      <div class="model-card">
+        <div class="mi">03 — عربي / طبي</div>
+        <h3>AraBERT · MARBERT · BiMediX</h3>
+        <p>نماذج عربية متخصصة (<span class="en">AraBERT, MARBERT, CAMeLBERT, GigaBERT</span>)، وعلى المستوى الطبي <span class="en">BiMediX</span> من <span class="en">MBZUAI</span>: أول نموذج طبي ثنائي اللغة عربي–إنجليزي.</p>
+        <div class="chips"><span class="chip">Code-Switching</span><span class="chip">Mixture of Experts</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COMPANIES -->
+<section class="pad">
+  <div class="container">
+    <div class="kicker">من يبني هذا المجال</div>
+    <h2 class="section-title">أربع حالات حقيقية<br>من العالم ومن المنطقة</h2>
+    <p class="lead">من شركة عالمية متخصصة، إلى منصات السحابة الكبرى، إلى نموذج عربي رائد، إلى تطبيق وطني سعودي.</p>
+    <div class="co-grid">
+      <div class="co">
+        <div class="co-name">John Snow Labs</div>
+        <div class="co-loc">USA · Healthcare NLP</div>
+        <p>أكثر من <span class="metric">٢٥٠٠ نموذج</span> جاهز لاستخراج الكيانات السريرية وإخفاء الهوية، مبنية على <span class="en">BERT / RoBERTa / XLM-RoBERTa</span>.</p>
+        <p>تتفوق نماذجها في المتوسط على واجهات السحابة الكبرى، مع التزامها بمعايير <span class="en">HIPAA</span> و<span class="en">GDPR</span>.</p>
+      </div>
+      <div class="co">
+        <div class="co-name">Amazon · Azure · Google</div>
+        <div class="co-loc">Cloud Medical NLP APIs</div>
+        <p>واجهات جاهزة لمعالجة النص الطبي (<span class="en">Comprehend Medical, Text Analytics for Health</span>).</p>
+        <p>لكنها تركّز على الإنجليزية، ودعمها للعربية السريرية <span class="metric">محدود أو غائب</span> — وهي الفجوة التي تبرر النماذج العربية المتخصصة.</p>
+      </div>
+      <div class="co">
+        <div class="co-name">BiMediX / BiMediX2</div>
+        <div class="co-loc">MBZUAI · UAE</div>
+        <p>أول نموذج طبي ثنائي اللغة عربي–إنجليزي، دُرِّب على <span class="metric">١.٣ مليون</span> تفاعل طبي (<span class="en">BiMed1.3M</span>).</p>
+        <p>يتفوق على <span class="en">Jais-30B</span> بفارق <span class="metric">١٠–١٥٪</span>، ويتجاوز <span class="en">GPT-4</span> في بعض اختبارات الدقة.</p>
+      </div>
+      <div class="co local">
+        <div class="co-name">مستشفى صحة الافتراضي</div>
+        <div class="co-loc">Saudi MOH · World's Largest</div>
+        <p>أكبر مستشفى افتراضي في العالم (غينيس)، قدّم <span class="metric">١٦ مليون+</span> استشارة في ٢٠٢٥.</p>
+        <p>مرتبط بسجلات تتجاوز <span class="metric">٧٥ مليون</span> مريض — البيئة الأكثر إلحاحاً لاستخراج المعلومات متعدد اللغات محلياً.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section class="pad tl">
+  <div class="container">
+    <div class="kicker">الخط الزمني</div>
+    <h2 class="section-title">من <span class="yr">2017</span> إلى <span class="yr">2026</span></h2>
+    <p class="lead">رحلة سريعة من البنية الأساسية إلى النماذج الطبية ثنائية اللغة.</p>
+    <div class="timeline">
+      <div class="tl-row"><div class="tl-year">2017</div><div class="tl-dot"></div>
+        <div class="tl-body"><h4>ولادة <span class="en">Transformer</span></h4><p>ورقة «<span class="en">Attention Is All You Need</span>» تؤسس البنية التي ستقوم عليها كل نماذج اللغة الحديثة.</p></div></div>
+      <div class="tl-row"><div class="tl-year">2020</div><div class="tl-dot"></div>
+        <div class="tl-body"><h4>أول نموذج عربي — <span class="en">AraBERT</span></h4><p>نموذج <span class="en">BERT</span> عربي مُدرَّب على ٢٣ غيغابايت من النصوص، يفتح الباب للمعالجة العربية المتقدمة.</p></div></div>
+      <div class="tl-row"><div class="tl-year">2021</div><div class="tl-dot"></div>
+        <div class="tl-body"><h4><span class="en">MARBERT · CAMeLBERT</span></h4><p>نماذج تركّز على اللهجات، وتُثبت أن قرب اللهجة من بيانات المهمة أهم من حجم البيانات.</p></div></div>
+      <div class="tl-row"><div class="tl-year">2024</div><div class="tl-dot"></div>
+        <div class="tl-body"><h4>أول نموذج طبي عربي — <span class="en">BiMediX</span></h4><p><span class="en">MBZUAI</span> تطلق أول نموذج طبي ثنائي اللغة عربي–إنجليزي ببنية <span class="en">Mixture of Experts</span>.</p></div></div>
+      <div class="tl-row"><div class="tl-year">2025</div><div class="tl-dot"></div>
+        <div class="tl-body"><h4>الأمن يصبح القضية</h4><p>دراسة <span class="en">JAMA</span> تكشف نجاح هجمات حقن الموجهات في <span class="en">94.4%</span> من الحوارات الطبية — ناقوس خطر للقطاع.</p></div></div>
+      <div class="tl-row"><div class="tl-year">2026</div><div class="tl-dot"></div>
+        <div class="tl-body"><h4>التكامل الوطني</h4><p>مستشفى صحة الافتراضي يتجاوز ١٦ مليون استشارة، ويتعمّق دمج الذكاء الاصطناعي في المنظومة الصحية السعودية.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CHALLENGES -->
+<section class="pad challenges">
+  <div class="container">
+    <div class="kicker">التفكير النقدي</div>
+    <h2 class="section-title">ما لا يقوله العنوان البرّاق</h2>
+    <p class="lead">في الطب، خطأ النموذج ليس رقماً — قد يمسّ حياة إنسان أو خصوصيته. لذا يجب مناقشة المخاطر بصراحة.</p>
+    <div class="ch-grid">
+      <div class="ch"><div class="ic">⌘</div><h3>تقنية</h3><p>شُح البيانات العربية المعنونة، تعقيد العربية، وارتباك التقطيع الرمزي عند تبدّل اللغة، وضعف قابلية النقل بين المستشفيات واللهجات.</p></div>
+      <div class="ch"><div class="ic">⚠</div><h3>أمنية وأخلاقية</h3><p>حقن الموجهات (<span class="en">Prompt Injection</span>)، تسميم البيانات (<span class="en">Data Poisoning</span>)، تسريب بيانات المرضى (<span class="en">PHI</span>)، والتحيّز وغياب قابلية التفسير.</p></div>
+      <div class="ch"><div class="ic">§</div><h3>تنظيمية</h3><p>نظام <span class="en">PDPL</span> السعودي يصنّف البيانات الصحية حسّاسة (غرامات حتى ٥ ملايين ريال)، وقانون الذكاء الاصطناعي الأوروبي يضع الأنظمة الطبية في فئة «عالية المخاطر».</p></div>
+    </div>
+    <div class="alarm">
+      <div class="big">94.4%</div>
+      <p>نسبة نجاح هجمات حقن الموجهات في الحوارات الطبية المُختبَرة، وفق دراسة <span class="en">JAMA Network Open (2025)</span> — بما فيها التوصية بأدوية محظورة. ضمانات النماذج الحالية ليست كافية بعد.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FUTURE -->
+<section class="pad">
+  <div class="container">
+    <div class="kicker">خلال ٥ سنوات</div>
+    <h2 class="section-title">ثلاثة تحولات قادمة</h2>
+    <div class="fut-grid">
+      <div class="fut"><div class="n">01</div><h3>نماذج طبية عربية ناضجة</h3><p>نماذج عربية–إنجليزية أصغر وأكثر تخصصاً، قابلة للتشغيل داخل المستشفى احتراماً لمتطلبات إقامة البيانات.</p></div>
+      <div class="fut"><div class="n">02</div><h3>الخصوصية بحكم التصميم</h3><p>بيانات تركيبية، وتعلّم فيدرالي (<span class="en">Federated Learning</span>)، وإخفاء هوية آلي — يصبح الأمن متطلباً تنظيمياً لا خياراً.</p></div>
+      <div class="fut"><div class="n">03</div><h3>التكامل الوطني</h3><p>اندماج في منصات مثل مستشفى صحة ونظام نفيس (<span class="en">NPHIES</span>) — بيئة بيانات عربية–إنجليزية ضخمة وفرصة استراتيجية.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft-title">الذكاء الاصطناعي في الرعاية الصحية</div>
+  <div class="ft-meta">
+    مشروع بحثي — مقرر <span class="en" style="color:#BFE0D8">Advanced Deep Learning</span><br>
+    إشراف: د. أحمد بن حسن الهندي<br>
+    إعداد: عبدالله وديع بخاري · 444004940
+  </div>
+  <div class="ft-note">
+    جميع الأرقام والادعاءات في هذه الصفحة مستندة إلى مصادر محكّمة ورسمية موثّقة في التقرير الكامل
+    (<span class="en" style="color:#8FB6AD">Vaswani 2017, AraBERT, MARBERT, BiMediX/MBZUAI, JAMA Network Open 2025, Nature Communications, Nature Medicine, John Snow Labs, SDAIA PDPL, Saudi MOH</span>).
+  </div>
+</footer>
+
+</body>
+</html>
